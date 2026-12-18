@@ -2247,6 +2247,12 @@ class SteeringEngine:
             )
         else:
             outputs = self.model(**inputs, **forward_kwargs, output_hidden_states=True)
+            text_config = self.model.config
+            get_text_config = getattr(text_config, "get_text_config", None)
+            if callable(get_text_config):
+                text_config = get_text_config()
+            streams = getattr(text_config, "hc_count", 1) or 1
+            hidden_size = getattr(text_config, "hidden_size", None)
             slices = []
             for hs in outputs.hidden_states:
                 if hs.ndim != 3:
@@ -2255,6 +2261,12 @@ class SteeringEngine:
                         f"tensors; received shape {tuple(hs.shape)} from an unsupported "
                         "model implementation. See docs/model-compatibility.md."
                     )
+                if (
+                    streams > 1
+                    and hidden_size
+                    and hs.shape[-1] == streams * hidden_size
+                ):
+                    hs = hs.unflatten(-1, (streams, hidden_size)).mean(-2)
                 slices.append(hs[:, token_offset])
             residuals = torch.stack(slices, dim=1).to(torch.float32)
 
