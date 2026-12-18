@@ -238,6 +238,7 @@ def _handle_existing_checkpoint(
             # Preserve runtime flags that aren't part of the experiment config.
             restored.non_interactive = config.non_interactive
             restored.overwrite_checkpoint = config.overwrite_checkpoint
+            restored.non_interactive_output_dir = config.non_interactive_output_dir
             return restored, storage
         else:
             print()
